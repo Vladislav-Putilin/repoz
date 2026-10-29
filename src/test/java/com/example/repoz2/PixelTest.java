@@ -11,7 +11,7 @@ class PixelTest {
         Pixel point = factory.create(Tool.POINT, 20, 30, 10, "red");
         assertInstanceOf(Point.class, point);
         assertEquals(20, point.getX()); assertEquals(30, point.getY());
-        assertEquals(3, point.getSize()); assertEquals("red", point.getColor());
+        assertEquals(10, point.getSize()); assertEquals("red", point.getColor());
         Pixel circle = factory.create(Tool.CIRCLE, 40, 50, 18, "blue");
         assertInstanceOf(Circle.class, circle);
         assertEquals(18, circle.bounds().getWidth());
@@ -19,6 +19,14 @@ class PixelTest {
         Pixel square = factory.create(Tool.SQUARE, 60, 70, 16, "green");
         assertInstanceOf(Square.class, square);
         assertEquals(16, square.getSize()); assertTrue(square.contains(68, 78));
+    }
+
+    @Test void pointUsesSelectedSizeAndKeepsItWhenCopied() {
+        Pixel point = factory.create(Tool.POINT, 50, 50, 24, "blue");
+        assertEquals(24, point.getSize());
+        assertEquals(24, ((Pixel) point.copy()).getSize());
+        assertTrue(point.contains(60, 50));
+        assertFalse(point.contains(63, 50));
     }
 
     @Test void rejectsUnknownToolAndInvalidData() {

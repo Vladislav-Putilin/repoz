@@ -33,32 +33,37 @@ public class GraphEditor extends Application {
     private final CheckBox fill = new CheckBox("Заливка");
     private final CheckBox border = new CheckBox("Контур");
     private final CheckBox shadow = new CheckBox("Тень");
-    private final ComboBox<DrawingStore.Format> format = new ComboBox<>();
-    private Button undo, redo, delete, duplicate, apply, finish;
+    private final ComboBox<Format> format = new ComboBox<>();
+    private Button undo, redo, delete, apply, finish;
     private Stage stage;
     private boolean loading, pressed;
     private double previousX, previousY;
 
+    private enum Format {
+        PROJECT("Проект (.ser)", ".ser"), SVG("Экспорт SVG", ".svg"), JSON("Экспорт JSON", ".json");
+        final String title, extension;
+        Format(String title, String extension) { this.title = title; this.extension = extension; }
+        @Override public String toString() { return title; }
+    }
+
     @Override public void start(Stage stage) {
         this.stage = stage;
-        format.getItems().setAll(DrawingStore.Format.values());
-        format.setValue(DrawingStore.Format.JAVA);
-        format.setTooltip(new Tooltip("Формат редактируемого рисунка: Java-сериализация или её сжатый вариант"));
+        format.getItems().setAll(Format.values());
+        format.setId("file-format");
+        format.setValue(Format.PROJECT);
+        format.setTooltip(new Tooltip("SER — проект для редактирования; SVG и JSON — экспорт"));
         undo = button("Отменить", "Отменить последнее действие (Ctrl+Z)", this::undo);
         redo = button("Повторить", "Повторить отменённое действие (Ctrl+Y)", this::redo);
         delete = button("Удалить", "Удалить выбранный объект (Delete)", () -> {
             model.deleteSelected(); refresh();
-        });
-        duplicate = button("Копия", "Создать независимую копию выбранного объекта", () -> {
-            model.duplicateSelected(); refresh();
         });
         finish = button("Завершить", "Замкнуть полигон из трёх и более вершин (Enter)", this::finishPolygon);
         ToolBar files = new ToolBar(
                 button("Новый", "Создать пустой рисунок и сбросить историю", () -> {
                     model.newDrawing(); draft.clear(); pressed = false; sync();
                 }),
-                button("Открыть", "Открыть рисунок .ser или .ser.gz", this::open),
-                button("Сохранить", "Сохранить все объекты, оформление и настройки", this::save),
+                button("Открыть", "Открыть редактируемый проект .ser", this::open),
+                button("Сохранить", "Сохранить проект или экспортировать в выбранном формате", this::save),
                 format, new Separator(), undo, redo,
                 button("Очистить", "Удалить все объекты; действие можно отменить", () -> {
                     draft.clear(); model.clear(); refresh();
@@ -71,7 +76,7 @@ public class GraphEditor extends Application {
         }), new Separator(), finish,
                 button("Сброс вершин", "Отменить незавершённый полигон (Escape)", () -> {
                     draft.clear(); refresh();
-                }), delete, duplicate);
+                }), delete);
 
         BorderPane root = new BorderPane();
         root.setTop(new VBox(files, tools));
@@ -117,7 +122,7 @@ public class GraphEditor extends Application {
         grid.addRow(6, shadow, shadowColor);
         grid.addRow(7, new Label("Тень: X"), shadowX);
         grid.addRow(8, new Label("Тень: Y"), shadowY);
-        Label help = new Label("Кисть: рисуйте с зажатой левой кнопкой.\n\nПолигон: щелчки по вершинам → «Завершить».\n\nВыбор: щелчок, затем перетаскивание. Для оформления нажмите «Применить».\n\nТочка: 3 пикселя.");
+        Label help = new Label("Кисть: рисуйте с зажатой левой кнопкой.\n\nПолигон: щелчки по вершинам → «Завершить».\n\nВыбор: щелчок, затем перетаскивание. Для оформления нажмите «Применить».");
         help.setWrapText(true);
         help.setMinHeight(Region.USE_PREF_SIZE);
         help.setMaxWidth(245);
@@ -148,7 +153,7 @@ public class GraphEditor extends Application {
             spinner.valueProperty().addListener((observable, oldValue, newValue) -> updateSettings());
         }
         brushColor.setTooltip(new Tooltip("Цвет новых точек и отпечатков кистей"));
-        size.setTooltip(new Tooltip("Диаметр круглой кисти или сторона квадратной, 1–50 пикселей"));
+        size.setTooltip(new Tooltip("Размер точки, диаметр круга или сторона квадрата: 1–50 пикселей"));
         background.setTooltip(new Tooltip("Цвет фона; сохраняется вместе с рисунком"));
         fill.setTooltip(new Tooltip("Добавить заливку; изменения выбранной фигуры нужно применить"));
         border.setTooltip(new Tooltip("Добавить контур с заданным цветом и толщиной"));
@@ -187,7 +192,7 @@ public class GraphEditor extends Application {
             if (model.getTool() == Tool.SELECT) model.moveSelected(dx, dy);
             else if (model.getTool() != Tool.POLYGON) {
                 // Промежуточные отпечатки не дают разрывов при быстром движении.
-                double spacing = model.getTool() == Tool.POINT ? 1 : model.getDrawing().getSettings().brushSize / 3;
+                double spacing = model.getDrawing().getSettings().brushSize / 3;
                 int steps = (int) Math.ceil(Math.hypot(dx, dy) / Math.max(1, spacing));
                 for (int i = 1; i <= steps; i++) {
                     model.addPixel(previousX + dx * i / steps, previousY + dy * i / steps);
@@ -249,7 +254,6 @@ public class GraphEditor extends Application {
         undo.setDisable(!model.getHistory().canUndo());
         redo.setDisable(!model.getHistory().canRedo());
         delete.setDisable(model.getSelected() == null);
-        duplicate.setDisable(model.getSelected() == null);
         apply.setDisable(!(model.getSelected() instanceof Polygon || model.getSelected() instanceof ShapeDecorator));
         finish.setDisable(model.getTool() != Tool.POLYGON || draft.size() < 3);
         status.setText("Инструмент: " + model.getTool().title + " | Объектов: "
@@ -257,7 +261,7 @@ public class GraphEditor extends Application {
     }
 
     private void save() {
-        DrawingStore.Format selectedFormat = format.getValue();
+        Format selectedFormat = format.getValue();
         FileChooser chooser = chooser();
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
                 selectedFormat.title, "*" + selectedFormat.extension));
@@ -268,7 +272,13 @@ public class GraphEditor extends Application {
             file = new File(file.getAbsolutePath() + selectedFormat.extension);
         }
         try {
-            store.save(model.getDrawing(), file.toPath(), selectedFormat);
+            Drawing drawing = model.getDrawing();
+            DrawingExporter exporter = new DrawingExporter();
+            switch (selectedFormat) {
+                case PROJECT -> store.save(drawing, file.toPath());
+                case SVG -> exporter.export(drawing, new SvgBuilder(file.toPath()));
+                case JSON -> exporter.export(drawing, new JsonBuilder(file.toPath()));
+            }
             status.setText("Рисунок сохранён: " + file.getName());
         } catch (IOException error) { showError("Не удалось сохранить рисунок: " + error.getMessage()); }
     }
@@ -276,7 +286,7 @@ public class GraphEditor extends Application {
     private void open() {
         FileChooser chooser = chooser();
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Рисунок Java", "*.ser", "*.ser.gz"),
+                new FileChooser.ExtensionFilter("Проект Java", "*.ser"),
                 new FileChooser.ExtensionFilter("Все файлы", "*.*"));
         File file = chooser.showOpenDialog(stage);
         if (file == null) return;

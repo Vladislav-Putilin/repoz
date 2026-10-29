@@ -93,15 +93,6 @@ public class EditorModel {
         selected = -1;
     }
 
-    public void duplicateSelected() {
-        if (getSelected() == null) return;
-        Shape copy = getSelected().copy();
-        copy.move(20, 20);
-        history.remember(drawing);
-        drawing.add(copy);
-        selected = drawing.getShapes().size() - 1;
-    }
-
     public void newDrawing() {
         drawing = new Drawing();
         history.clear();

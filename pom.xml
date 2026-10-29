@@ -6,7 +6,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>repoz2</artifactId>
-    <version>1.0</version>
+    <version>1.1</version>
     <name>repoz2</name>
 
     <properties>
@@ -53,21 +53,9 @@
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
-                <executions>
-                    <execution>
-                        <!-- Default configuration for running with: mvn clean javafx:run -->
-                        <id>default-cli</id>
-                        <configuration>
-                            <mainClass>com.example.repoz2/com.example.repoz2.GraphEditor</mainClass>
-                            <launcher>GraphEditor</launcher>
-                            <jlinkZipName>graph-editor-1.0-windows</jlinkZipName>
-                            <jlinkImageName>graph-editor-1.0</jlinkImageName>
-                            <noManPages>true</noManPages>
-                            <stripDebug>true</stripDebug>
-                            <noHeaderFiles>true</noHeaderFiles>
-                        </configuration>
-                    </execution>
-                </executions>
+                <configuration>
+                    <mainClass>com.example.repoz2/com.example.repoz2.GraphEditor</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

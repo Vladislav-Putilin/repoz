@@ -1,110 +1,65 @@
 # Архитектура
 
-## Разделение ответственности
-
-GraphEditor получает события мыши и кнопок. ToolSelector сообщает выбранный Tool.
-EditorModel выполняет действия с Drawing и History; PixelFactory создаёт только
-растровые элементы. DrawingCanvas отображает объекты через общий интерфейс Shape.
-DrawingStore отвечает за файлы и не используется моделью для рисования.
-
-Общий интерфейс Shape объединяет обе ветви. Pixel — требуемый абстрактный базовый
-класс растровых элементов. Polygon хранит копию списка вершин, вычисляет попадание
-точки и границы. Его оформление не зашито в наследников для каждой комбинации свойств.
-
-## UML классов
+## Основные классы
 
 ```mermaid
 classDiagram
     class Shape {
         <<interface>>
-        +draw(GraphicsContext)
-        +contains(x, y) boolean
-        +bounds() Rectangle2D
+        +draw(graphics)
+        +contains(x, y)
+        +bounds()
         +move(dx, dy)
-        +copy() Shape
+        +copy()
     }
     class Pixel {
         <<abstract>>
-        #x double
-        #y double
-        #size double
-        #color String
-    }
-    class Polygon {
-        -vertices List~Vertex~
-        +getVertices() List~Vertex~
+        #x
+        #y
+        #size
+        #color
     }
     class ShapeDecorator {
         <<abstract>>
         #shape Shape
-        +polygon() Polygon
-        #drawShadow(GraphicsContext)
-        #drawFill(GraphicsContext)
-        #drawBorder(GraphicsContext)
     }
     Shape <|.. Pixel
     Pixel <|-- Point
     Pixel <|-- Circle
     Pixel <|-- Square
+    PixelFactory ..> Pixel : creates
     Shape <|.. Polygon
+    Polygon *-- Vertex
     Shape <|.. ShapeDecorator
-    ShapeDecorator o-- Shape : wrapped
+    ShapeDecorator o-- Shape : wraps
     ShapeDecorator <|-- FillDecorator
     ShapeDecorator <|-- BorderDecorator
     ShapeDecorator <|-- ShadowDecorator
-    Polygon *-- Vertex
-    PixelFactory ..> Pixel : creates
-    PixelFactory ..> Tool
-    Drawing *-- Shape : shapes
+    Drawing *-- Shape : objects
     Drawing *-- Settings
-    History o-- Drawing : snapshots
-    EditorModel *-- Drawing
-    EditorModel *-- History
+    EditorModel --> Drawing
+    EditorModel --> History
     EditorModel --> PixelFactory
+    History o-- Drawing : snapshots
     GraphEditor --> EditorModel
     GraphEditor --> DrawingCanvas
     GraphEditor --> ToolSelector
     ToolSelector --> Tool
     DrawingCanvas ..> Shape : draws
-    DrawingStore ..> Drawing : save / load
-    GraphEditor --> DrawingStore
+    DrawingStore ..> Drawing : SER
 ```
 
-## Последовательность создания штриха
+`GraphEditor` получает события; `EditorModel` меняет рисунок; `DrawingCanvas`
+отображает его. Создание отпечатков вынесено в `PixelFactory`.
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant UI as GraphEditor
-    participant Model as EditorModel
-    participant History
-    participant Factory as PixelFactory
-    participant Drawing
-    participant Canvas as DrawingCanvas
-    User->>UI: Нажать левую кнопку
-    UI->>Model: beginGesture()
-    loop Нажатие и движение мыши
-        UI->>Model: addPixel(x, y)
-        Model->>Factory: create(tool, x, y, size, color)
-        Factory-->>Model: Pixel
-        opt Первый элемент штриха
-            Model->>History: remember(drawing)
-            History->>Drawing: copy()
-        end
-        Model->>Drawing: add(pixel)
-        UI->>Canvas: render(drawing, selected, draft)
-    end
-    User->>UI: Отпустить кнопку
-    UI->>Model: endGesture()
-```
+`History` хранит независимые копии `Drawing`: это Хранитель.
+Методы `copy()` создают Прототипы объектов. Перед первым изменением штриха
+запоминается снимок; последующие точки того же штриха не создают новые действия.
 
-## Последовательность отображения декорированного полигона
+## Декораторы
 
-Вызов draw() проходит через три слоя: тень, заливка, контур. Каждый слой
-делегируется по цепочке обёрток. Благодаря этому тень остаётся под фигурой,
-а контур над заливкой даже при перестановке декораторов. Геометрия берётся
-из Polygon через polygon(); пунктирный каркас Polygon.draw() нужен только
-для полигона совсем без декораторов.
+Полигон содержит вершины. Оформление хранится в обёртках, а не в отдельных
+подклассах для каждой комбинации. Без обёрток виден серый пунктирный каркас.
 
 ```mermaid
 sequenceDiagram
@@ -114,46 +69,72 @@ sequenceDiagram
     participant F as FillDecorator
     participant P as Polygon
     C->>S: draw(graphics)
-    S->>S: drawShadow(graphics)
     S->>B: drawShadow(graphics)
     B->>F: drawShadow(graphics)
-    S->>P: xs(), ys(), getVertices()
-    Note over S: Нарисовать смещённую тень
+    S->>P: взять вершины через polygon()
+    Note over S: Нарисовать тень
     S->>B: drawFill(graphics)
     B->>F: drawFill(graphics)
-    F->>P: xs(), ys(), getVertices()
+    F->>P: взять вершины через polygon()
     Note over F: Нарисовать заливку
     S->>B: drawBorder(graphics)
     B->>F: drawBorder(graphics)
-    B->>P: xs(), ys(), getVertices()
+    B->>P: взять вершины через polygon()
     Note over B: Нарисовать контур
 ```
 
-Для нового оформления добавляется ещё один ShapeDecorator; Polygon менять
-не требуется. Это проверяется внешней тестовой обёрткой прозрачности.
-В Settings.decorate() определяется набор оформления, доступный пользователю.
+Три прохода сохраняют порядок «тень → заливка → контур» при перестановке обёрток.
 
-## Хранитель и Прототип
+## Новый паттерн: Строитель
 
-Перед изменением History сохраняет Drawing.copy(). Drawing копирует Settings
-и каждый Shape через copy(). Геометрия и цепочки декораторов независимы,
-поэтому дальнейшее перемещение не изменяет снимки истории. Стек Undo хранит
-до 50 снимков. Undo переносит текущее состояние в Redo; новое действие очищает Redo.
-История не сериализуется. Новый рисунок и открытие очищают её.
+```mermaid
+classDiagram
+    class ExportBuilder~T~ {
+        <<interface>>
+        +begin(settings)
+        +addPixel(type, x, y, size, color)
+        +addPolygon(vertices, style)
+        +finish() T
+        +close()
+    }
+    DrawingExporter --> Drawing : reads
+    DrawingExporter --> ExportBuilder : calls steps
+    ExportBuilder <|.. SvgBuilder
+    ExportBuilder <|.. JsonBuilder
+    SvgBuilder ..> SvgFile : returns
+    JsonBuilder ..> JsonFile : returns
+```
 
-Это вариант паттерна «Хранитель», а не иерархия команд: методичка допускает
-архитектуру истории как один из вариантов, и снимки позволяют сохранить код короче.
-Drawing — составной объект с коллекцией Shape; отдельные вложенные группы
-и рекурсивный Composite не требуются функциональной таблицей и не добавлялись.
+`DrawingExporter` — директор: один раз проходит список фигур от нижнего слоя
+к верхнему, читает координаты и извлекает оформление. Он не знает синтаксиса SVG/JSON.
+Строители получают обычные данные и сразу записывают их через `BufferedWriter`.
+В памяти не накапливается документ целиком; вершины передаются для одного полигона.
 
-## Хранение
+`T` — тип результата строителя: для SVG это `SvgFile`, для JSON — `JsonFile`.
+Оба класса содержат путь к готовому файлу и наследуются только от `Object`.
+Иерархия базового класса файла не нужна. Новому формату нужен свой строитель;
+изменения `Drawing`, фигур и общего обхода не требуются.
 
-DrawingStore использует стандартную сериализацию Java, опционально через GZIP.
-Color хранится строкой, так как javafx.scene.paint.Color не Serializable.
-Все сохраняемые классы имеют фиксированный serialVersionUID, кроме record Vertex,
-для которого правила сериализации Java определяют значение по умолчанию.
+```mermaid
+sequenceDiagram
+    participant UI as GraphEditor
+    participant E as DrawingExporter
+    participant B as ExportBuilder
+    UI->>E: export(drawing, builder)
+    E->>B: begin(settings)
+    loop Каждый объект в порядке рисования
+        E->>B: addPixel(...) или addPolygon(...)
+    end
+    E->>B: finish()
+    B-->>E: SvgFile или JsonFile
+    E->>B: close()
+    E-->>UI: результат
+```
 
-При чтении ObjectInputFilter ограничивает классы, глубину и объём данных.
-Проверка настроек и копирование через конструкторы отбрасывают повреждённую модель.
-Редактор заменяет текущий Drawing только после успешного чтения.
-При записи временный файл заменяет целевой после завершения сериализации.
+FR-3.9.1: обход и чтение геометрии отделены от формата.
+FR-3.10.1: два независимых класса результата.
+FR-3.10.2: последовательная обработка и запись объектов.
+
+`DrawingStore` остаётся отдельным простым хранилищем редактируемого проекта `.ser`.
+Цвета хранятся строками, так как JavaFX Color не Serializable. Чтение ограничено
+фильтром классов и проверками модели. Экспортные SVG/JSON обратно не импортируются.

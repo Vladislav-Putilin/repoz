@@ -31,6 +31,9 @@ class GraphEditorTest {
                 Parent root = stage.getScene().getRoot();
                 root.applyCss(); root.layout();
                 Canvas canvas = (Canvas) root.lookup("#drawing-canvas");
+                ComboBox<?> formats = (ComboBox<?>) root.lookup("#file-format");
+                assertEquals(List.of("Проект (.ser)", "Экспорт SVG", "Экспорт JSON"),
+                        formats.getItems().stream().map(Object::toString).toList());
                 assertTrue(((ToggleButton) root.lookup("#tool-POINT")).isSelected());
                 for (Tool tool : Tool.values()) {
                     ToggleButton toggle = (ToggleButton) root.lookup("#tool-" + tool.name());
@@ -42,8 +45,12 @@ class GraphEditorTest {
                 assertColor(Color.WHITE, pixel(canvas, 50, 20));
                 ColorPicker brush = (ColorPicker) root.lookup("#brush-color");
                 brush.setValue(Color.RED); brush.fireEvent(new ActionEvent());
+                @SuppressWarnings("unchecked")
+                Spinner<Integer> size = (Spinner<Integer>) root.lookup("#brush-size");
+                size.getValueFactory().setValue(24);
                 press(canvas, 20, 20); drag(canvas, 70, 20); release(canvas, 70, 20);
                 assertColor(Color.RED, pixel(canvas, 50, 20)); // TestCase1.1
+                assertColor(Color.RED, pixel(canvas, 50, 29)); // У точки изменился диаметр.
                 tool(root, Tool.CIRCLE); click(canvas, 110, 100);
                 tool(root, Tool.SQUARE); click(canvas, 150, 100);
                 assertColor(Color.RED, pixel(canvas, 110, 100));
@@ -66,7 +73,7 @@ class GraphEditorTest {
                 button(root, "Повторить").fire();
                 assertColor(Color.WHITE, pixel(canvas, 205, 105));
                 click(canvas, 270, 150);
-                button(root, "Копия").fire(); button(root, "Удалить").fire();
+                button(root, "Удалить").fire();
                 button(root, "Отменить").fire();
                 button(root, "Очистить").fire();
                 assertColor(Color.WHITE, pixel(canvas, 50, 20));

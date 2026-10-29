@@ -97,11 +97,8 @@ class EditorModelTest {
         assertEquals(20, ((Pixel) model.getDrawing().getShapes().getFirst()).getSize());
     }
 
-    @Test void clonesIndependentlyAndCreatesNewDrawing() {
+    @Test void createsNewDrawing() {
         EditorModel model = new EditorModel(); model.addPolygon(triangle());
-        model.duplicateSelected(); assertEquals(2, model.getDrawing().getShapes().size());
-        assertEquals(20, model.getDrawing().getShapes().getFirst().bounds().getMinX());
-        assertEquals(40, model.getSelected().bounds().getMinX());
         model.newDrawing();
         assertTrue(model.getDrawing().getShapes().isEmpty());
         assertFalse(model.getHistory().canUndo()); assertNull(model.getSelected());
