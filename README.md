@@ -1,36 +1,34 @@
-# ```markdown
+# Оповещение о парах
 
-# \# repoz
+Консольное приложение на Java для просмотра ближайшей пары и времени до её начала или окончания.
 
-# 
+Вариант 11: CSV-таблица, где первый столбец — время, остальные — дни недели. Расписание хранится в `src/main/resources/schedule.csv` и включается в JAR. Путь при запуске указывать не нужно.
 
-# \## 📝 Описание
+## Запуск
 
-# Супер проект!
+Нужна Java 17 или новее. В папке проекта выполните:
 
-# 
+```bash
+java -jar schedule-notifier.jar
+```
 
-# \## 🚀 Технологии
+В Windows можно запустить `run-schedule.bat` двойным щелчком.
 
-# \- Java 17
+## Сборка
 
-# \- Maven
+Нужны JDK 17+ и Maven:
 
-# \- JavaFX
+```bash
+mvn clean package
+java -jar target/schedule-notifier.jar
+```
 
-# 
+## Классы
 
-# \## 📦 Установка и запуск
+- `Main` — запуск программы.
+- `Pair` — данные одной пары.
+- `ScheduleData` — список занятий.
+- `CsvScheduleLoader` — чтение CSV.
+- `ScheduleModel` — поиск пары и вывод информации.
 
-# ```bash
-
-# git clone gitverse.ru/vputya?tab=repos
-
-# cd project
-
-# mvn clean compile
-
-# mvn exec:java -Dexec.mainClass="com.Main"
-
-# ```
-
+Расписание повторяется каждую неделю. Числитель и знаменатель отдельно не определяются.
