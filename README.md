@@ -4,25 +4,6 @@
 
 Вариант 11: CSV-таблица, где первый столбец — время, остальные — дни недели. Расписание хранится в `src/main/resources/schedule.csv` и включается в JAR. Путь при запуске указывать не нужно.
 
-## Запуск
-
-Нужна Java 17 или новее. В папке проекта выполните:
-
-```bash
-java -jar schedule-notifier.jar
-```
-
-В Windows можно запустить `run-schedule.bat` двойным щелчком.
-
-## Сборка
-
-Нужны JDK 17+ и Maven:
-
-```bash
-mvn clean package
-java -jar target/schedule-notifier.jar
-```
-
 ## Классы
 
 - `Main` — запуск программы.
