@@ -18,7 +18,8 @@ public class Polygon implements Shape {
         }
     }
 
-    public List<Vertex> getVertices() { return List.copyOf(vertices); }
+    @Override public List<Vertex> getVertices() { return List.copyOf(vertices); }
+    @Override public double getArea() { return Math.abs(signedArea()); }
     public double[] xs() { return vertices.stream().mapToDouble(Vertex::x).toArray(); }
     public double[] ys() { return vertices.stream().mapToDouble(Vertex::y).toArray(); }
 

@@ -26,13 +26,16 @@ public class GraphEditor extends Application {
     private final ColorPicker fillColor = new ColorPicker();
     private final ColorPicker borderColor = new ColorPicker();
     private final ColorPicker shadowColor = new ColorPicker();
+    private final ColorPicker innerFrameColor = new ColorPicker();
     private final Spinner<Integer> size = spinner(1, 50, 12);
     private final Spinner<Integer> borderWidth = spinner(1, 20, 2);
     private final Spinner<Integer> shadowX = spinner(-50, 50, 8);
     private final Spinner<Integer> shadowY = spinner(-50, 50, 8);
+    private final Spinner<Integer> innerFrameInset = spinner(1, 50, 8);
     private final CheckBox fill = new CheckBox("Заливка");
     private final CheckBox border = new CheckBox("Контур");
     private final CheckBox shadow = new CheckBox("Тень");
+    private final CheckBox innerFrame = new CheckBox("Рамка");
     private final ComboBox<Format> format = new ComboBox<>();
     private Button undo, redo, delete, apply, finish;
     private Stage stage;
@@ -122,6 +125,8 @@ public class GraphEditor extends Application {
         grid.addRow(6, shadow, shadowColor);
         grid.addRow(7, new Label("Тень: X"), shadowX);
         grid.addRow(8, new Label("Тень: Y"), shadowY);
+        grid.addRow(9, innerFrame, innerFrameColor);
+        grid.addRow(10, new Label("Отступ рамки"), innerFrameInset);
         Label help = new Label("Кисть: рисуйте с зажатой левой кнопкой.\n\nПолигон: щелчки по вершинам → «Завершить».\n\nВыбор: щелчок, затем перетаскивание. Для оформления нажмите «Применить».");
         help.setWrapText(true);
         help.setMinHeight(Region.USE_PREF_SIZE);
@@ -142,14 +147,17 @@ public class GraphEditor extends Application {
         fill.setId("fill-enabled");
         border.setId("border-enabled");
         shadow.setId("shadow-enabled");
-        for (ColorPicker picker : List.of(brushColor, background, fillColor, borderColor, shadowColor)) {
+        innerFrame.setId("inner-frame-enabled");
+        innerFrameColor.setId("inner-frame-color");
+        innerFrameInset.setId("inner-frame-inset");
+        for (ColorPicker picker : List.of(brushColor, background, fillColor, borderColor, shadowColor, innerFrameColor)) {
             picker.setPrefWidth(125);
             picker.setOnAction(event -> updateSettings());
         }
-        for (CheckBox check : List.of(fill, border, shadow)) {
+        for (CheckBox check : List.of(fill, border, shadow, innerFrame)) {
             check.setOnAction(event -> updateSettings());
         }
-        for (Spinner<Integer> spinner : List.of(size, borderWidth, shadowX, shadowY)) {
+        for (Spinner<Integer> spinner : List.of(size, borderWidth, shadowX, shadowY, innerFrameInset)) {
             spinner.valueProperty().addListener((observable, oldValue, newValue) -> updateSettings());
         }
         brushColor.setTooltip(new Tooltip("Цвет новых точек и отпечатков кистей"));
@@ -164,6 +172,9 @@ public class GraphEditor extends Application {
         borderWidth.setTooltip(new Tooltip("Толщина контура от 1 до 20 пикселей"));
         shadowX.setTooltip(new Tooltip("Горизонтальное смещение тени от −50 до 50"));
         shadowY.setTooltip(new Tooltip("Вертикальное смещение тени от −50 до 50"));
+        innerFrame.setTooltip(new Tooltip("Внутренняя рамка полигона; для выбранной фигуры нажмите «Применить»"));
+        innerFrameColor.setTooltip(new Tooltip("Цвет внутренней рамки"));
+        innerFrameInset.setTooltip(new Tooltip("Расстояние от края до середины линии рамки: 1–50 пикселей"));
     }
 
     private void connectMouse() {
@@ -175,7 +186,7 @@ public class GraphEditor extends Application {
             switch (model.getTool()) {
                 case SELECT -> {
                     Shape selected = model.select(event.getX(), event.getY());
-                    if (selected instanceof Polygon || selected instanceof ShapeDecorator) {
+                    if (selected != null && selected.getVertices().size() >= 3) {
                         loadControls(Settings.from(selected, model.getDrawing().getSettings()));
                     }
                 }
@@ -223,6 +234,9 @@ public class GraphEditor extends Application {
         settings.borderWidth = borderWidth.getValue();
         settings.shadow = shadow.isSelected(); settings.shadowColor = shadowColor.getValue().toString();
         settings.shadowX = shadowX.getValue(); settings.shadowY = shadowY.getValue();
+        settings.innerFrame = innerFrame.isSelected();
+        settings.innerFrameColor = innerFrameColor.getValue().toString();
+        settings.innerFrameInset = innerFrameInset.getValue();
         return settings;
     }
 
@@ -237,6 +251,9 @@ public class GraphEditor extends Application {
         shadow.setSelected(settings.shadow); shadowColor.setValue(Color.web(settings.shadowColor));
         shadowX.getValueFactory().setValue((int) settings.shadowX);
         shadowY.getValueFactory().setValue((int) settings.shadowY);
+        innerFrame.setSelected(settings.innerFrame);
+        innerFrameColor.setValue(Color.web(settings.innerFrameColor));
+        innerFrameInset.getValueFactory().setValue((int) settings.innerFrameInset);
         loading = false;
     }
 
@@ -254,7 +271,8 @@ public class GraphEditor extends Application {
         undo.setDisable(!model.getHistory().canUndo());
         redo.setDisable(!model.getHistory().canRedo());
         delete.setDisable(model.getSelected() == null);
-        apply.setDisable(!(model.getSelected() instanceof Polygon || model.getSelected() instanceof ShapeDecorator));
+        Shape selected = model.getSelected();
+        apply.setDisable(selected == null || selected.getVertices().size() < 3);
         finish.setDisable(model.getTool() != Tool.POLYGON || draft.size() < 3);
         status.setText("Инструмент: " + model.getTool().title + " | Объектов: "
                 + model.getDrawing().getShapes().size() + " | Вершин: " + draft.size());

@@ -24,8 +24,7 @@ public class BorderDecorator extends ShapeDecorator {
         super.drawBorder(graphics);
         graphics.setStroke(Color.web(color));
         graphics.setLineWidth(width);
-        Polygon polygon = polygon();
-        graphics.strokePolygon(polygon.xs(), polygon.ys(), polygon.getVertices().size());
+        graphics.strokePolygon(xs(), ys(), getVertices().size());
     }
 
     @Override public BorderDecorator copy() { return new BorderDecorator(shape.copy(), color, width); }

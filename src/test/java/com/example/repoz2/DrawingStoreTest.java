@@ -31,8 +31,9 @@ class DrawingStoreTest {
             assertEquals(before.getX(), after.getX()); assertEquals(before.getY(), after.getY());
             assertEquals(before.getSize(), after.getSize()); assertEquals(before.getColor(), after.getColor());
         }
-        ShapeDecorator decorated = (ShapeDecorator) restored.getShapes().getLast();
-        assertEquals(EditorModelTest.triangle(), decorated.polygon().getVertices());
+        Shape decorated = restored.getShapes().getLast();
+        assertEquals(EditorModelTest.triangle(), decorated.getVertices());
+        assertEquals(4000, decorated.getArea(), 0.000001);
         Settings actual = Settings.from(decorated, new Settings());
         assertEquals(settings.fillColor, actual.fillColor); assertEquals(settings.borderColor, actual.borderColor);
         assertEquals(5, actual.borderWidth); assertEquals(settings.shadowColor, actual.shadowColor);

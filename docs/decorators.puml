@@ -1,0 +1,29 @@
+@startuml
+participant DrawingCanvas as C
+participant ShadowDecorator as S
+participant BorderDecorator as B
+participant FillDecorator as F
+participant Polygon as P
+C -> S : draw(graphics)
+group Shadow pass
+  S -> B : drawShadow(graphics)
+  B -> F : drawShadow(graphics)
+  S -> B : getVertices()
+  B -> F : getVertices()
+  F -> P : getVertices()
+  note right of S: Draw shifted silhouette
+end
+group Fill pass
+  S -> B : drawFill(graphics)
+  B -> F : drawFill(graphics)
+  F -> P : getVertices()
+  note right of F: Fill polygon
+end
+group Border pass
+  S -> B : drawBorder(graphics)
+  B -> F : drawBorder(graphics)
+  B -> F : getVertices()
+  F -> P : getVertices()
+  note right of B: Draw outline
+end
+@enduml

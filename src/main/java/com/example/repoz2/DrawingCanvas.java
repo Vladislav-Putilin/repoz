@@ -4,7 +4,6 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.paint.Color;
 import java.util.List;
 
-/** Холст только отображает модель, не создавая конкретные фигуры. */
 public class DrawingCanvas extends Canvas {
     public DrawingCanvas() { super(900, 520); setId("drawing-canvas"); }
 

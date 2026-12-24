@@ -34,7 +34,7 @@ class ExportTest {
         assertTrue(Files.size(svg.path()) > 0); assertTrue(Files.size(json.path()) > 0);
         assertEquals(4, drawing.getShapes().size());
         assertEquals(20, ((Pixel) drawing.getShapes().getFirst()).getX());
-        assertEquals(EditorModelTest.triangle(), ((ShapeDecorator) drawing.getShapes().get(2)).polygon().getVertices());
+        assertEquals(EditorModelTest.triangle(), drawing.getShapes().get(2).getVertices());
     }
 
     @Test void preservesGeometryStylesAndLayerOrderInSvg() throws Exception {

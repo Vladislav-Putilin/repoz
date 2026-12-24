@@ -3,6 +3,7 @@ package com.example.repoz2;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.GraphicsContext;
 import java.io.Serial;
+import java.util.List;
 
 public abstract class ShapeDecorator implements Shape {
     @Serial private static final long serialVersionUID = 1L;
@@ -10,23 +11,25 @@ public abstract class ShapeDecorator implements Shape {
 
     protected ShapeDecorator(Shape shape) {
         this.shape = shape;
-        polygon(); // Декораторы оформления применяются к полигонам.
+        if (shape.getVertices().size() < 3) {
+            throw new IllegalArgumentException("Оформление применяется к полигону");
+        }
     }
 
     public Shape getShape() { return shape; }
 
-    public Polygon polygon() {
-        Shape current = shape;
-        while (current instanceof ShapeDecorator decorator) current = decorator.shape;
-        if (current instanceof Polygon polygon) return polygon;
-        throw new IllegalArgumentException("Оформление применяется к полигону");
-    }
+    @Override public List<Vertex> getVertices() { return shape.getVertices(); }
+    @Override public double getArea() { return shape.getArea(); }
 
-    // Три прохода сохраняют порядок слоёв при любом порядке обёрток.
+    protected double[] xs() { return getVertices().stream().mapToDouble(Vertex::x).toArray(); }
+    protected double[] ys() { return getVertices().stream().mapToDouble(Vertex::y).toArray(); }
+
+    // Рамка рисуется последней, поверх заливки и контура.
     @Override public void draw(GraphicsContext graphics) {
         drawShadow(graphics);
         drawFill(graphics);
         drawBorder(graphics);
+        drawFrame(graphics);
     }
 
     protected void drawShadow(GraphicsContext graphics) {
@@ -39,6 +42,10 @@ public abstract class ShapeDecorator implements Shape {
 
     protected void drawBorder(GraphicsContext graphics) {
         if (shape instanceof ShapeDecorator decorator) decorator.drawBorder(graphics);
+    }
+
+    protected void drawFrame(GraphicsContext graphics) {
+        if (shape instanceof ShapeDecorator decorator) decorator.drawFrame(graphics);
     }
 
     @Override public boolean contains(double x, double y) { return shape.contains(x, y); }

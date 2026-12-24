@@ -4,7 +4,6 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.Set;
 
-/** Сохранение и открытие редактируемого проекта в формате Java .ser. */
 public class DrawingStore {
     public void save(Drawing drawing, Path path) throws IOException {
         try (ObjectOutputStream output = new ObjectOutputStream(Files.newOutputStream(path))) {
@@ -27,7 +26,7 @@ public class DrawingStore {
 
     private static final Set<Class<?>> ALLOWED = Set.of(Drawing.class, Settings.class,
             Pixel.class, Point.class, Circle.class, Square.class, Vertex.class, Polygon.class,
-            ShapeDecorator.class, FillDecorator.class, BorderDecorator.class, ShadowDecorator.class,
+            ShapeDecorator.class, FillDecorator.class, BorderDecorator.class, ShadowDecorator.class, InnerFrameDecorator.class,
             java.util.ArrayList.class, Object.class, String.class);
 
     private static ObjectInputFilter.Status filter(ObjectInputFilter.FilterInfo info) {

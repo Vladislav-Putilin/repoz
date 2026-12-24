@@ -2,7 +2,6 @@ package com.example.repoz2;
 
 import java.util.List;
 
-/** Операции редактора без зависимости от кнопок и событий JavaFX. */
 public class EditorModel {
     private Drawing drawing = new Drawing();
     private final PixelFactory factory = new PixelFactory();
@@ -19,7 +18,6 @@ public class EditorModel {
         return selected >= 0 && selected < drawing.getShapes().size() ? drawing.getShapes().get(selected) : null;
     }
 
-    // Один штрих или перетаскивание — одно действие в истории.
     public void beginGesture() { gesture = true; remembered = false; }
     public void endGesture() { gesture = false; remembered = false; }
     private void rememberGesture() {
@@ -71,10 +69,10 @@ public class EditorModel {
     public void applyStyle(Settings settings) {
         settings.validate();
         Shape selectedShape = getSelected();
-        Polygon polygon = selectedShape instanceof Polygon p ? p
-                : selectedShape instanceof ShapeDecorator d ? d.polygon() : null;
-        if (polygon == null) throw new IllegalArgumentException("Сначала выберите полигон");
-        Shape replacement = settings.decorate(polygon.copy());
+        if (selectedShape == null || selectedShape.getVertices().size() < 3) {
+            throw new IllegalArgumentException("Сначала выберите полигон");
+        }
+        Shape replacement = settings.decorate(new Polygon(selectedShape.getVertices()));
         history.remember(drawing);
         drawing.replace(selected, replacement);
         drawing.setSettings(settings);

@@ -9,6 +9,36 @@ class EditorModelTest {
         return List.of(new Vertex(20, 20), new Vertex(120, 20), new Vertex(70, 100));
     }
 
+    @Test void calculatesConcavePolygonAreaInEitherVertexOrder() {
+        List<Vertex> vertices = List.of(new Vertex(0, 0), new Vertex(4, 0),
+                new Vertex(4, 4), new Vertex(2, 2), new Vertex(0, 4));
+        Shape polygon = new Polygon(vertices);
+        Shape reversed = new Polygon(vertices.reversed());
+        assertEquals(12, polygon.getArea(), 0.000001);
+        assertEquals(polygon.getArea(), reversed.getArea(), 0.000001);
+        polygon.move(100, -20);
+        assertEquals(12, polygon.getArea(), 0.000001);
+        assertThrows(UnsupportedOperationException.class, () -> polygon.getVertices().clear());
+    }
+
+    @Test void delegatesGeometryThroughDecoratorsAndPreservesItInHistory() {
+        EditorModel model = new EditorModel();
+        Settings settings = new Settings();
+        settings.shadow = true;
+        model.addPolygon(triangle(), settings);
+        Shape decorated = model.getSelected();
+        assertEquals(triangle(), decorated.getVertices());
+        assertEquals(4000, decorated.getArea(), 0.000001);
+        model.moveSelected(10, 20);
+        assertEquals(new Vertex(30, 40), model.getSelected().getVertices().getFirst());
+        assertEquals(4000, model.getSelected().getArea(), 0.000001);
+        model.undo();
+        Shape restored = model.getDrawing().getShapes().getFirst();
+        assertEquals(triangle(), restored.getVertices());
+        assertEquals(4000, restored.getArea(), 0.000001);
+        assertTrue(Settings.from(restored, new Settings()).shadow);
+    }
+
     @Test void storesMixedElementsAndClearsThem() {
         EditorModel model = new EditorModel();
         for (Tool tool : List.of(Tool.POINT, Tool.CIRCLE, Tool.SQUARE)) {
@@ -112,6 +142,8 @@ class EditorModelTest {
             Settings actual = Settings.from(shape, new Settings());
             assertEquals(settings.fill, actual.fill); assertEquals(settings.border, actual.border);
             assertEquals(settings.shadow, actual.shadow); assertTrue(shape.contains(70, 50));
+            assertEquals(triangle(), shape.getVertices());
+            assertEquals(4000, shape.getArea(), 0.000001);
             Shape copy = shape.copy(); copy.move(100, 0);
             assertEquals(20, shape.bounds().getMinX()); assertEquals(120, copy.bounds().getMinX());
         }

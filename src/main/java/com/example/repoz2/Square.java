@@ -14,4 +14,5 @@ public class Square extends Pixel {
     }
 
     @Override public Square copy() { return new Square(x, y, size, color); }
+    @Override public double getArea() { return size * size; }
 }

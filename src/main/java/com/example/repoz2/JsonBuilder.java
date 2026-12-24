@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Пишет структурированный JSON последовательно, по одному объекту. */
 public class JsonBuilder implements ExportBuilder<JsonFile> {
     private final Path path;
     private final BufferedWriter writer;
@@ -52,6 +51,11 @@ public class JsonBuilder implements ExportBuilder<JsonFile> {
         if (style.shadow) {
             writer.write("{\"color\":"); color(style.shadowColor);
             writer.write(",\"x\":" + style.shadowX + ",\"y\":" + style.shadowY + "}");
+        } else writer.write("null");
+        writer.write(",\"innerFrame\":");
+        if (style.innerFrame) {
+            writer.write("{\"color\":"); color(style.innerFrameColor);
+            writer.write(",\"inset\":" + style.innerFrameInset + "}");
         } else writer.write("null");
         writer.write("}");
     }

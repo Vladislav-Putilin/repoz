@@ -3,7 +3,6 @@ package com.example.repoz2;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/** Хранитель: стек независимых снимков состояния до каждого действия. */
 public class History {
     private static final int LIMIT = 50;
     private final Deque<Drawing> undo = new ArrayDeque<>();

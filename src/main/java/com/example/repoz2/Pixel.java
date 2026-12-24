@@ -3,6 +3,7 @@ package com.example.repoz2;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.paint.Color;
 import java.io.Serial;
+import java.util.List;
 
 public abstract class Pixel implements Shape {
     @Serial private static final long serialVersionUID = 1L;
@@ -27,6 +28,8 @@ public abstract class Pixel implements Shape {
     public double getY() { return y; }
     public double getSize() { return size; }
     public String getColor() { return color; }
+
+    @Override public List<Vertex> getVertices() { return List.of(); }
 
     @Override public Rectangle2D bounds() {
         return new Rectangle2D(x - size / 2, y - size / 2, size, size);

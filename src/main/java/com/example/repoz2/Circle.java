@@ -20,4 +20,5 @@ public class Circle extends Pixel {
     }
 
     @Override public Circle copy() { return new Circle(x, y, size, color); }
+    @Override public double getArea() { return Math.PI * size * size / 4; }
 }

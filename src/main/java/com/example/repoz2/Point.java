@@ -19,4 +19,5 @@ public class Point extends Pixel {
     }
 
     @Override public Point copy() { return new Point(x, y, size, color); }
+    @Override public double getArea() { return Math.PI * size * size / 4; }
 }

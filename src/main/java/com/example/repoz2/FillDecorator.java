@@ -19,8 +19,7 @@ public class FillDecorator extends ShapeDecorator {
     @Override protected void drawFill(GraphicsContext graphics) {
         super.drawFill(graphics);
         graphics.setFill(Color.web(color));
-        Polygon polygon = polygon();
-        graphics.fillPolygon(polygon.xs(), polygon.ys(), polygon.getVertices().size());
+        graphics.fillPolygon(xs(), ys(), getVertices().size());
     }
 
     @Override public FillDecorator copy() { return new FillDecorator(shape.copy(), color); }

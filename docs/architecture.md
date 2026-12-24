@@ -7,6 +7,8 @@ classDiagram
     class Shape {
         <<interface>>
         +draw(graphics)
+        +getVertices() List~Vertex~
+        +getArea() double
         +contains(x, y)
         +bounds()
         +move(dx, dy)
@@ -71,19 +73,29 @@ sequenceDiagram
     C->>S: draw(graphics)
     S->>B: drawShadow(graphics)
     B->>F: drawShadow(graphics)
-    S->>P: взять вершины через polygon()
+    S->>B: getVertices()
+    B->>F: getVertices()
+    F->>P: getVertices()
     Note over S: Нарисовать тень
     S->>B: drawFill(graphics)
     B->>F: drawFill(graphics)
-    F->>P: взять вершины через polygon()
+    F->>P: getVertices()
     Note over F: Нарисовать заливку
     S->>B: drawBorder(graphics)
     B->>F: drawBorder(graphics)
-    B->>P: взять вершины через polygon()
+    B->>F: getVertices()
+    F->>P: getVertices()
     Note over B: Нарисовать контур
 ```
 
 Три прохода сохраняют порядок «тень → заливка → контур» при перестановке обёрток.
+Методы `getVertices()` и `getArea()` делегируются внутренней фигуре, как на новой
+UML-схеме. Площадь не зависит от оформления. У растровых отпечатков список вершин
+пустой, а площадь соответствует кругу или квадрату выбранного размера.
+Поиск исходного `Polygon` внутри цепочки обёрток больше не используется.
+
+Исходники UML для плагина PlantUML: [классы](classes.puml),
+[последовательность вызовов](decorators.puml). Готовые SVG лежат рядом.
 
 ## Новый паттерн: Строитель
 
@@ -114,6 +126,7 @@ classDiagram
 Оба класса содержат путь к готовому файлу и наследуются только от `Object`.
 Иерархия базового класса файла не нужна. Новому формату нужен свой строитель;
 изменения `Drawing`, фигур и общего обхода не требуются.
+Вершины читаются через `Shape.getVertices()`, без приведения к `Polygon`.
 
 ```mermaid
 sequenceDiagram

@@ -7,6 +7,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class PixelTest {
     private final PixelFactory factory = new PixelFactory();
 
+    @Test void calculatesAreaThroughCommonShapeType() {
+        Shape point = new Point(0, 0, 4, "red");
+        Shape circle = new Circle(10, 10, 10, "blue");
+        Shape square = new Square(20, 20, 5, "green");
+        assertEquals(4 * Math.PI, point.getArea(), 0.000001);
+        assertEquals(25 * Math.PI, circle.getArea(), 0.000001);
+        assertEquals(25, square.getArea(), 0.000001);
+        assertTrue(point.getVertices().isEmpty());
+        assertTrue(circle.getVertices().isEmpty());
+        assertTrue(square.getVertices().isEmpty());
+    }
+
     @Test void createsPointCircleAndSquare() {
         Pixel point = factory.create(Tool.POINT, 20, 30, 10, "red");
         assertInstanceOf(Point.class, point);

@@ -29,8 +29,7 @@ public class ShadowDecorator extends ShapeDecorator {
         graphics.save();
         graphics.translate(offsetX, offsetY);
         graphics.setFill(Color.web(color));
-        Polygon polygon = polygon();
-        graphics.fillPolygon(polygon.xs(), polygon.ys(), polygon.getVertices().size());
+        graphics.fillPolygon(xs(), ys(), getVertices().size());
         graphics.restore();
     }
 

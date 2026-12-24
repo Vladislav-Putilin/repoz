@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Пишет SVG прямо в файл, не собирая весь рисунок в строке. */
 public class SvgBuilder implements ExportBuilder<SvgFile> {
     private final Path path;
     private final BufferedWriter writer;
@@ -49,10 +48,27 @@ public class SvgBuilder implements ExportBuilder<SvgFile> {
         if (style.border) {
             paint("stroke", style.borderColor);
             writer.write(" stroke-width=\"" + style.borderWidth + "\"");
-        } else if (!style.fill && !style.shadow) {
+        } else if (!style.fill && !style.shadow && !style.innerFrame) {
             writer.write(" stroke=\"gray\" stroke-dasharray=\"3 3\"");
         }
         writer.write("/>\n");
+        if (style.innerFrame) {
+            writer.write("<path fill=\"none\" stroke-width=\"2\"");
+            paint("stroke", style.innerFrameColor);
+            writer.write(" d=\"");
+            var frame = InnerFrameDecorator.frameArea(vertices, style.innerFrameInset).getPathIterator(null, 0.1);
+            double[] point = new double[6];
+            while (!frame.isDone()) {
+                switch (frame.currentSegment(point)) {
+                    case java.awt.geom.PathIterator.SEG_MOVETO -> writer.write("M" + point[0] + " " + point[1] + " ");
+                    case java.awt.geom.PathIterator.SEG_LINETO -> writer.write("L" + point[0] + " " + point[1] + " ");
+                    case java.awt.geom.PathIterator.SEG_CLOSE -> writer.write("Z ");
+                    default -> throw new IllegalStateException("Ожидался путь из отрезков");
+                }
+                frame.next();
+            }
+            writer.write("\"/>\n");
+        }
     }
 
     private void points(List<Vertex> vertices, double dx, double dy) throws IOException {

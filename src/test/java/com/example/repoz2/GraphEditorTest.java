@@ -82,6 +82,7 @@ class GraphEditorTest {
                 assertColor(Color.RED, pixel(canvas, 50, 20));
                 assertColor(Color.LIME, pixel(canvas, 270, 150));
                 verifyDecoratorLayers();
+                verifyInnerFrameInterface(root, canvas);
                 // Небольшой осмысленный рисунок для визуальной проверки готового окна.
                 button(root, "Новый").fire();
                 tool(root, Tool.POINT); press(canvas, 80, 80); drag(canvas, 190, 120); drag(canvas, 290, 70); release(canvas, 290, 70);
@@ -90,6 +91,7 @@ class GraphEditorTest {
                 tool(root, Tool.POLYGON);
                 click(canvas, 430, 90); click(canvas, 620, 100); click(canvas, 670, 240); click(canvas, 520, 300); click(canvas, 400, 210);
                 ((CheckBox) root.lookup("#shadow-enabled")).fire();
+                ((CheckBox) root.lookup("#inner-frame-enabled")).fire();
                 button(root, "Завершить").fire();
                 tool(root, Tool.SELECT); click(canvas, 520, 180);
                 root.applyCss(); root.layout();
@@ -124,8 +126,45 @@ class GraphEditorTest {
             @Override public Shape copy() { throw new UnsupportedOperationException("Тестовый декоратор"); }
         };
         var graphics = canvas.getGraphicsContext2D();
+        assertEquals(polygon.getVertices(), transparent.getVertices());
+        assertEquals(polygon.getArea(), transparent.getArea(), 0.000001);
         graphics.setFill(Color.WHITE); graphics.fillRect(0, 0, 120, 120); transparent.draw(graphics);
         assertEquals(0.5, pixel(canvas, 50, 50).getGreen(), 0.02);
+        Shape framed = new InnerFrameDecorator(first, "lime", 10);
+        Shape inside = new FillDecorator(new InnerFrameDecorator(polygon.copy(), "lime", 10), "red");
+        for (Shape shape : List.of(framed, inside)) {
+            graphics.setFill(Color.WHITE); graphics.fillRect(0, 0, 120, 120);
+            shape.draw(graphics);
+            assertColor(Color.LIME, pixel(canvas, 30, 50));
+            assertColor(Color.RED, pixel(canvas, 50, 50));
+        }
+    }
+
+    private void verifyInnerFrameInterface(Parent root, Canvas canvas) {
+        button(root, "Новый").fire();
+        CheckBox frame = (CheckBox) root.lookup("#inner-frame-enabled");
+        assertFalse(frame.isSelected());
+        frame.fire();
+        @SuppressWarnings("unchecked")
+        Spinner<Integer> inset = (Spinner<Integer>) root.lookup("#inner-frame-inset");
+        inset.getValueFactory().setValue(10);
+        tool(root, Tool.POLYGON);
+        click(canvas, 360, 80); click(canvas, 480, 80); click(canvas, 480, 200); click(canvas, 360, 200);
+        button(root, "Завершить").fire();
+        assertColor(Color.web("#dc2626"), pixel(canvas, 370, 140));
+        tool(root, Tool.SELECT); click(canvas, 420, 140);
+        ColorPicker color = (ColorPicker) root.lookup("#inner-frame-color");
+        color.setValue(Color.LIME); color.fireEvent(new ActionEvent());
+        inset.getValueFactory().setValue(20);
+        button(root, "Применить к полигону").fire();
+        assertColor(Color.LIME, pixel(canvas, 380, 140));
+        assertColor(Color.web("#93c5fd"), pixel(canvas, 370, 140));
+        frame.fire(); button(root, "Применить к полигону").fire();
+        assertColor(Color.web("#93c5fd"), pixel(canvas, 380, 140));
+        button(root, "Отменить").fire();
+        assertColor(Color.LIME, pixel(canvas, 380, 140));
+        click(canvas, 420, 140);
+        assertTrue(frame.isSelected()); assertEquals(20, inset.getValue());
     }
 
     private void tool(Parent root, Tool tool) { ((ToggleButton) root.lookup("#tool-" + tool.name())).fire(); }
